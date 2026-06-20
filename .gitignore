@@ -1,0 +1,13 @@
+# Cursor IDE 元数据
+.cursor/
+
+# 中间产物（base64 临时文件）
+bg-base64-temp.txt
+
+# Python
+__pycache__/
+*.pyc
+
+# 系统文件
+.DS_Store
+Thumbs.db

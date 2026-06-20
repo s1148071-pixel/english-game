@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🐠 海洋英语大冒险 — Ocean English Adventure</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --ocean-deep:#1B4965;
+  --ocean-mid:#2E86AB;
+  --ocean-light:#5BA4C9;
+  --coral:#FF6B6B;
+  --coral-bright:#FF8E72;
+  --sand:#FFE4B5;
+  --seafoam:#62C9A5;
+  --pearl:rgba(255,255,255,0.92);
+  --bubble-blue:#A8E6F0;
+  --starfish:#FFAA5C;
+  --seaweed:#4CAF84;
+  --shadow:0 8px 28px rgba(27,73,101,0.15);
+  --radius:22px;
+}
+body{
+  font-family:'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  background:linear-gradient(160deg,#E8F8FF 0%,#D4F0FF 20%,#E0FFF4 50%,#FFF8ED 80%,#FFE8E0 100%);
+  background-attachment:fixed;
+  min-height:100vh;
+  overflow-x:hidden;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+  transition:background 0.6s ease;
+}
+body.results-mode{
+  background:linear-gradient(160deg,#1B4965 0%,#2E86AB 25%,#5BA4C9 50%,#62C9A5 75%,#FFE4B5 100%);
+  background-attachment:fixed;
+}
+.container{max-width:700px;margin:0 auto;padding:12px;}
+
+/* Toast */
+.toast{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);
+  background:rgba(0,0,0,0.78);color:#fff;padding:14px 32px;border-radius:50px;
+  font-size:1.3rem;font-weight:700;z-index:9999;pointer-events:none;
+  transition:transform 0.3s cubic-bezier(0.175,0.885,0.32,1.275);
+  text-align:center;white-space:nowrap;
+}
+.toast.show{transform:translate(-50%,-50%) scale(1);}
+.toast.correct{background:linear-gradient(135deg,#62C9A5,#3DAA7E);}
+.toast.wrong{background:linear-gradient(135deg,#FF8E72,#FF6B6B);}
+
+/* Topbar */
+.topbar{
+  display:flex;align-items:center;gap:10px;padding:10px 16px;
+  background:rgba(255,255,255,0.88);backdrop-filter:blur(12px);
+  border:1px solid rgba(255,255,255,0.7);
+  border-radius:var(--radius);box-shadow:var(--shadow);
+  margin-bottom:12px;position:sticky;top:8px;z-index:100;
+}
+.progress-wrap{flex:1;height:14px;background:rgba(180,210,230,0.3);border-radius:10px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--seafoam),var(--ocean-mid),var(--coral-bright));border-radius:10px;transition:width 0.5s;}
+.score-badge{font-weight:800;font-size:1.1rem;background:linear-gradient(135deg,var(--starfish),var(--coral));-webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap;}
+.level-label{font-weight:700;font-size:0.85rem;color:#7A9BB5;white-space:nowrap;}
+.back-btn,.next-btn{
+  width:36px;height:36px;border-radius:50%;border:none;
+  font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all 0.2s;flex-shrink:0;
+}
+.back-btn{background:linear-gradient(135deg,#E8F4FF,#DFF0F8);color:#7A9BB5;}
+.next-btn{background:linear-gradient(135deg,var(--ocean-mid),var(--seafoam));color:#fff;box-shadow:0 3px 12px rgba(46,134,171,0.4);}
+.back-btn:hover{background:linear-gradient(135deg,#D8ECFF,#CFE8F8);}
+.next-btn:hover{transform:scale(1.05);}
+.back-btn:active,.next-btn:active{transform:scale(0.92);}
+.back-btn:disabled,.next-btn:disabled{opacity:0.35;cursor:not-allowed;}
+
+/* Home */
+.home-page{display:block;}
+.game-area{display:none;}
+.results-page{display:none;}
+
+.home-title{
+  text-align:center;font-size:2rem;font-weight:900;
+  background:linear-gradient(135deg,#1B4965,#2E86AB,#62C9A5,#FFAA5C,#FF6B6B);
+  background-size:200% auto;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  animation:titleShimmer 4s ease infinite;
+  margin:16px 0 6px;
+}
+@keyframes titleShimmer{
+  0%,100%{background-position:0% center;}
+  50%{background-position:100% center;}
+}
+.home-subtitle{text-align:center;color:#7A9BB5;font-size:0.9rem;margin-bottom:16px;}
+
+.story-card{
+  background:var(--pearl);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:20px 16px;margin-bottom:16px;
+  border:1px solid rgba(255,255,255,0.8);
+}
+.story-card h3{
+  background:linear-gradient(135deg,var(--ocean-mid),var(--seafoam));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:12px;font-size:1.1rem;text-align:center;font-weight:800;
+}
+.story-line{
+  display:flex;flex-wrap:wrap;gap:4px 0;margin-bottom:10px;padding:10px 12px;
+  border-radius:14px;line-height:1.8;
+  border:1px solid rgba(200,220,240,0.6);
+}
+.story-line:nth-child(odd){background:linear-gradient(135deg,rgba(232,248,255,0.9),rgba(240,255,248,0.9));}
+.story-line:nth-child(even){background:linear-gradient(135deg,rgba(255,248,240,0.9),rgba(255,240,235,0.9));}
+.story-en{font-weight:600;color:#1B4965;font-size:0.92rem;}
+.story-cn{color:#7A9BB5;font-size:0.85rem;display:block;margin-top:2px;}
+.vocab-word{
+  display:inline-block;
+  background:linear-gradient(135deg,#FFE4B5,#FFD193);
+  color:#5D4037;
+  padding:2px 10px;border-radius:14px;font-weight:700;font-size:0.9rem;
+  cursor:pointer;transition:all 0.2s;margin:0 2px;
+  box-shadow:0 2px 8px rgba(255,180,100,0.35);
+}
+.vocab-word:hover{transform:scale(1.08);box-shadow:0 4px 14px rgba(255,180,100,0.5);}
+.vocab-word:active{transform:scale(0.95);}
+
+.vocab-section{
+  background:var(--pearl);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:16px;border:1px solid rgba(255,255,255,0.8);
+}
+.vocab-section h3{
+  background:linear-gradient(135deg,var(--ocean-mid),var(--coral-bright));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:10px;font-size:1.05rem;text-align:center;font-weight:800;
+}
+.vocab-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;
+}
+.vocab-item{
+  display:flex;justify-content:space-between;align-items:center;
+  background:linear-gradient(135deg,rgba(232,248,255,0.95),rgba(240,255,245,0.95));
+  padding:8px 14px;border-radius:14px;
+  font-size:0.9rem;font-weight:600;
+  border:1px solid rgba(150,200,220,0.25);
+  transition:transform 0.2s;cursor:pointer;
+}
+.vocab-item:hover{transform:scale(1.03);}
+.vocab-item .en{color:var(--ocean-mid);}
+.vocab-item .cn{color:#7A9BB5;font-size:0.8rem;}
+
+.start-btn{
+  display:block;margin:20px auto;padding:16px 60px;
+  background:linear-gradient(135deg,#FF8E72,#2E86AB,#62C9A5);
+  background-size:200% auto;
+  color:#fff;border:none;border-radius:50px;font-size:1.2rem;font-weight:800;
+  cursor:pointer;box-shadow:0 8px 28px rgba(46,134,171,0.4);
+  transition:all 0.2s;letter-spacing:2px;
+  animation:btnGlow 3s ease infinite;
+}
+@keyframes btnGlow{
+  0%,100%{background-position:0% center;}
+  50%{background-position:100% center;}
+}
+.start-btn:hover{transform:translateY(-3px);box-shadow:0 12px 36px rgba(46,134,171,0.5);}
+.start-btn:active{transform:scale(0.96);}
+
+/* Level Screen */
+.level-screen{display:none;}
+.level-screen.active{display:block;}
+
+.level-header{text-align:center;margin-bottom:12px;}
+.level-title{
+  font-size:1.3rem;font-weight:800;
+  background:linear-gradient(135deg,var(--ocean-mid),var(--coral),var(--seafoam));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.level-question{font-size:1rem;color:#7A9BB5;margin-top:4px;}
+
+.game-frame{
+  background:linear-gradient(145deg,rgba(255,255,255,0.96),rgba(242,250,255,0.98));
+  border-radius:var(--radius);box-shadow:var(--shadow);
+  border:2px solid rgba(150,200,220,0.2);
+  padding:16px;min-height:280px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;position:relative;overflow:hidden;
+}
+
+/* --- Level 1: Flashlight --- */
+.flashlight-scene{
+  width:100%;height:320px;background:#0a1a2e;border-radius:var(--radius);
+  position:relative;overflow:hidden;cursor:none;
+}
+.flashlight-scene .emoji-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:20px;
+  padding:20px;height:100%;align-items:center;justify-items:center;
+  font-size:3rem;position:relative;z-index:1;
+}
+.flashlight-mask{
+  position:absolute;inset:0;pointer-events:none;z-index:3;
+  background:radial-gradient(circle 80px at 50% 50%,transparent 30%,rgba(10,26,46,0.97) 100%);
+}
+.flashlight-scene .target-word{
+  position:absolute;top:12px;left:50%;transform:translateX(-50%);
+  color:#FFD93D;font-size:1.3rem;font-weight:800;z-index:4;text-shadow:0 0 10px rgba(255,217,61,0.6);
+}
+.flashlight-scene .emoji-item{
+  cursor:pointer;transition:transform 0.2s;z-index:2;position:relative;
+}
+.flashlight-scene .emoji-item:hover{transform:scale(1.2);}
+.flashlight-scene .emoji-item.found{animation:popIn 0.5s ease;}
+
+@keyframes popIn{
+  0%{transform:scale(0.3);opacity:0;}
+  60%{transform:scale(1.3);}
+  100%{transform:scale(1);opacity:1;}
+}
+
+/* --- Level 2: Balloon --- */
+.balloon-area{
+  width:100%;height:380px;position:relative;overflow:hidden;
+  background:linear-gradient(180deg,#87CEEB 0%,#B8E6F8 60%,#E0F4FF 100%);
+  border-radius:var(--radius);
+}
+.balloon{
+  position:absolute;width:82px;height:100px;border-radius:50% 50% 50% 50% / 45% 45% 55% 55%;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:0.8rem;color:#fff;cursor:pointer;
+  animation:floatBalloon 3s ease-in-out infinite;
+  transition:transform 0.2s;text-align:center;padding:10px;
+}
+.balloon::after{
+  content:'';position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);
+  width:2px;height:22px;background:rgba(0,0,0,0.2);
+}
+.balloon::before{
+  content:'';position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);
+  width:0;height:0;
+  border-left:6px solid transparent;border-right:6px solid transparent;
+  border-top:8px solid;
+}
+.balloon:hover{transform:scale(1.15);}
+.balloon.pop{animation:balloonPop 0.5s ease forwards;}
+@keyframes floatBalloon{
+  0%,100%{transform:translateY(0) rotate(-1deg);}
+  50%{transform:translateY(-15px) rotate(2deg);}
+}
+@keyframes balloonPop{
+  0%{transform:scale(1);opacity:1;}
+  50%{transform:scale(1.4);opacity:0.7;}
+  100%{transform:scale(0);opacity:0;}
+}
+
+/* --- Level 3: Memory Match --- */
+.memory-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:14px;
+  max-width:480px;width:100%;padding:8px 0;
+}
+.memory-card{aspect-ratio:1;perspective:700px;cursor:pointer;min-height:130px;}
+.memory-inner{
+  width:100%;height:100%;position:relative;transition:transform 0.5s;transform-style:preserve-3d;
+  border-radius:18px;
+}
+.memory-card.flipped .memory-inner{transform:rotateY(180deg);}
+.memory-card.matched .memory-inner{transform:rotateY(180deg);}
+.memory-front,.memory-back{
+  position:absolute;inset:0;backface-visibility:hidden;border-radius:18px;
+  display:flex;align-items:center;justify-content:center;
+}
+.memory-front{
+  background:linear-gradient(135deg,var(--ocean-mid),var(--seafoam));
+  color:#fff;font-size:2.2rem;
+}
+.memory-back{
+  background:#fff;border:4px solid var(--seafoam);transform:rotateY(180deg);padding:8px;
+  font-size:2.6rem;
+}
+.memory-card.matched .memory-back{border-color:var(--seafoam);background:#e8fff4;}
+
+/* --- Level 4: Visual Spelling --- */
+.spelling-word{
+  font-size:3rem;font-weight:900;letter-spacing:8px;color:var(--ocean-mid);
+  margin:10px 0;text-align:center;
+}
+.spelling-word .blank{
+  display:inline-block;width:38px;height:46px;border-bottom:4px solid var(--coral-bright);
+  margin:0 3px;vertical-align:bottom;color:var(--coral);text-align:center;
+  line-height:46px;font-size:2.2rem;
+}
+.letter-choices{
+  display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:16px;
+}
+.letter-btn{
+  width:52px;height:52px;border-radius:14px;border:3px solid #d0dde8;
+  background:#fff;font-size:1.5rem;font-weight:800;cursor:pointer;
+  transition:all 0.2s;display:flex;align-items:center;justify-content:center;
+}
+.letter-btn:hover{background:var(--sand);border-color:var(--starfish);}
+.letter-btn:active{transform:scale(0.9);}
+.letter-btn.used{opacity:0.3;pointer-events:none;}
+.letter-btn.wrong{animation:shake 0.5s ease;border-color:var(--coral);}
+
+/* --- Level 5: Constellation --- */
+.constellation-scene{
+  width:100%;height:350px;background:radial-gradient(ellipse at center,#1a2a4a 0%,#0a1220 100%);
+  border-radius:var(--radius);position:relative;overflow:hidden;
+}
+.constellation-scene canvas{position:absolute;top:0;left:0;width:100%;height:100%;}
+.star-dot{
+  position:absolute;width:44px;height:44px;border-radius:50%;
+  background:radial-gradient(circle,#FFD93D,#FFA500);
+  box-shadow:0 0 20px rgba(255,217,61,0.8);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:1rem;color:#333;cursor:pointer;
+  z-index:5;transition:transform 0.2s;
+}
+.star-dot:hover{transform:scale(1.2);}
+.star-dot.connected{background:radial-gradient(circle,#6BCB77,#2d8);box-shadow:0 0 20px rgba(107,203,119,0.8);}
+
+/* --- Level 6: Catch --- */
+.catch-area{
+  width:100%;height:350px;background:linear-gradient(180deg,#1a3a5c 0%,#2d5a87 100%);
+  border-radius:var(--radius);position:relative;overflow:hidden;
+}
+.snowflake{
+  position:absolute;padding:10px 16px;background:rgba(255,255,255,0.9);
+  border-radius:20px;font-weight:700;font-size:0.9rem;color:var(--ocean-deep);
+  cursor:pointer;box-shadow:0 2px 10px rgba(255,255,255,0.3);
+  animation:fallSnow linear forwards;white-space:nowrap;z-index:2;
+}
+.snowflake.caught{animation:catchPulse 0.4s ease forwards;}
+@keyframes fallSnow{
+  0%{transform:translateY(-60px) rotate(0deg);opacity:1;}
+  100%{transform:translateY(400px) rotate(180deg);opacity:0;}
+}
+@keyframes catchPulse{
+  0%{transform:scale(1);}
+  50%{transform:scale(1.4);opacity:0.8;}
+  100%{transform:scale(0);opacity:0;}
+}
+
+/* --- Level 7: Word Scramble --- */
+.scramble-letters{
+  display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0;
+}
+.scramble-letter{
+  width:48px;height:48px;border-radius:12px;
+  background:linear-gradient(135deg,var(--coral-bright),var(--starfish));
+  color:#fff;font-size:1.4rem;font-weight:800;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all 0.2s;
+}
+.scramble-letter:hover{transform:scale(1.1);}
+.scramble-letter:active{transform:scale(0.9);}
+.scramble-letter.used{opacity:0.3;pointer-events:none;}
+.scramble-letter.wrong-scramble{animation:shake 0.5s ease;background:var(--coral);}
+.speak-btn{
+  padding:10px 28px;border-radius:25px;border:none;
+  background:linear-gradient(135deg,var(--ocean-mid),var(--seafoam));
+  color:#fff;font-size:1rem;font-weight:700;cursor:pointer;
+  margin-bottom:14px;transition:all 0.2s;
+}
+.speak-btn:hover{transform:scale(1.05);}
+.answer-slots{
+  display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0;min-height:52px;
+}
+.answer-slot{
+  width:44px;height:44px;border-radius:10px;border:3px dashed var(--ocean-light);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.3rem;font-weight:800;color:var(--ocean-mid);
+}
+
+/* --- Level 8: Drag & Drop --- */
+.drag-source{
+  padding:12px 28px;background:linear-gradient(135deg,var(--ocean-mid),var(--seafoam));
+  color:#fff;border-radius:14px;font-weight:800;font-size:1.1rem;
+  cursor:grab;margin:10px 0;transition:all 0.2s;touch-action:none;
+}
+.drag-source:active{cursor:grabbing;transform:scale(1.05);}
+.drop-zones{
+  display:flex;gap:20px;flex-wrap:wrap;justify-content:center;margin-top:16px;
+}
+.drop-zone{
+  width:110px;height:110px;border:3px dashed #c0d4e4;border-radius:20px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:3rem;transition:all 0.3s;
+}
+.drop-zone.hover{border-color:var(--seafoam);background:rgba(98,201,165,0.1);transform:scale(1.05);}
+.drop-zone.correct-drop{border-color:var(--seafoam);background:rgba(98,201,165,0.2);animation:pulse 0.5s ease;}
+.drop-zone.wrong-drop{border-color:var(--coral);animation:shake 0.5s ease;}
+.drop-zone .zone-label{font-size:0.75rem;color:#a0b8cc;margin-top:4px;}
+@keyframes pulse{
+  0%,100%{transform:scale(1);}
+  50%{transform:scale(1.1);}
+}
+@keyframes shake{
+  0%,100%{transform:translateX(0);}
+  25%{transform:translateX(-8px);}
+  75%{transform:translateX(8px);}
+}
+
+/* Results */
+.results-page{
+  display:none;position:fixed;inset:0;z-index:300;
+  flex-direction:column;align-items:center;justify-content:center;
+  padding:24px 16px;overflow:hidden;
+}
+.confetti-canvas{
+  position:absolute;inset:0;width:100%;height:100%;
+  pointer-events:none;z-index:1;
+}
+.results-content{
+  position:relative;z-index:2;text-align:center;
+  background:rgba(255,255,255,0.22);backdrop-filter:blur(16px);
+  border-radius:32px;padding:36px 28px 28px;
+  border:2px solid rgba(255,255,255,0.45);
+  box-shadow:0 12px 48px rgba(0,0,0,0.12);
+  max-width:420px;width:100%;
+  animation:resultsPop 0.6s cubic-bezier(0.175,0.885,0.32,1.275);
+}
+@keyframes resultsPop{
+  0%{transform:scale(0.7);opacity:0;}
+  100%{transform:scale(1);opacity:1;}
+}
+.results-congrats{
+  font-size:2.6rem;font-weight:900;letter-spacing:1px;
+  margin-bottom:8px;line-height:1.2;
+  background:linear-gradient(90deg,#FF6B6B,#FFD93D,#62C9A5,#2E86AB,#FFAA5C,#FF6B6B);
+  background-size:300% auto;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  animation:rainbowShift 3s linear infinite;
+}
+@keyframes rainbowShift{
+  0%{background-position:0% center;}
+  100%{background-position:300% center;}
+}
+.results-emoji{font-size:4.5rem;margin-bottom:6px;animation:emojiBounce 1s ease infinite alternate;}
+@keyframes emojiBounce{
+  0%{transform:translateY(0) scale(1);}
+  100%{transform:translateY(-8px) scale(1.08);}
+}
+.results-score{
+  font-size:2.2rem;font-weight:900;color:#fff;
+  text-shadow:0 2px 12px rgba(0,0,0,0.15);
+  margin:6px 0;
+}
+.results-msg{font-size:1.15rem;color:rgba(255,255,255,0.95);margin:8px 0 20px;text-shadow:0 1px 4px rgba(0,0,0,0.1);}
+.results-stars{font-size:2.2rem;margin:6px 0;filter:drop-shadow(0 2px 6px rgba(255,215,0,0.5));}
+
+/* Home button */
+.home-btn-wrap{
+  text-align:center;margin-top:16px;padding:12px 0 20px;
+  position:sticky;bottom:0;z-index:50;
+  background:linear-gradient(to top,rgba(232,248,255,0.98) 60%,transparent);
+}
+.home-btn{
+  padding:12px 36px;border-radius:25px;border:none;
+  background:linear-gradient(135deg,#FFE4B5,#FFAA5C);color:#5D4037;
+  font-size:1rem;font-weight:700;cursor:pointer;transition:all 0.2s;
+  box-shadow:0 4px 16px rgba(255,170,92,0.35);
+}
+.home-btn:hover{transform:translateY(-1px);box-shadow:0 5px 16px rgba(255,167,38,0.5);}
+.home-btn:active{transform:scale(0.96);}
+
+.nav-row{display:flex;gap:10px;justify-content:center;margin-top:14px;}
+.nav-row button{
+  padding:10px 24px;border-radius:25px;border:none;
+  font-size:0.95rem;font-weight:700;cursor:pointer;transition:all 0.2s;
+}
+.nav-back{background:#e8eef4;color:#7A9BB5;}
+.nav-restart{background:var(--ocean-mid);color:#fff;}
+
+/* Responsive */
+@media(max-width:480px){
+  .home-title{font-size:1.5rem;}
+  .balloon{width:70px;height:90px;font-size:0.7rem;}
+  .memory-grid{max-width:340px;gap:8px;}
+  .memory-card{min-height:90px;}
+  .star-dot{width:36px;height:36px;font-size:0.85rem;}
+  .scramble-letter{width:40px;height:40px;font-size:1.2rem;}
+  .answer-slot{width:38px;height:38px;font-size:1.1rem;}
+  .drop-zone{width:90px;height:90px;font-size:2.5rem;}
+  .drag-source{font-size:1rem;padding:10px 20px;}
+  .flashlight-scene .emoji-grid{font-size:2.2rem;gap:10px;}
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ===== HOME PAGE ===== -->
+  <div class="home-page" id="homePage">
+    <h1 class="home-title">🐠 海洋英语大冒险</h1>
+    <p class="home-subtitle">🌊 点击单词听发音 | 8关海底挑战等你来！</p>
+
+    <div class="story-card">
+      <h3>📚 海底故事 — Under the Sea</h3>
+      <div class="story-line">
+        <span class="story-en">Deep in the blue ocean, a little <span class="vocab-word" data-word="fish" onclick="speakWord('fish')">fish</span> named Finn goes to school.</span>
+        <span class="story-cn">在深蓝的海洋里，一条名叫 Finn 的小鱼去上学。</span>
+      </div>
+      <div class="story-line">
+        <span class="story-en">His teacher, a wise old <span class="vocab-word" data-word="turtle" onclick="speakWord('turtle')">turtle</span>, is drawing a <span class="vocab-word" data-word="starfish" onclick="speakWord('starfish')">starfish</span> on the board.</span>
+        <span class="story-cn">他的老师——一只智慧的老海龟，正在黑板上画一只海星。</span>
+      </div>
+      <div class="story-line">
+        <span class="story-en">Suddenly, a playful <span class="vocab-word" data-word="dolphin" onclick="speakWord('dolphin')">dolphin</span> jumps through the window, followed by a giant <span class="vocab-word" data-word="whale" onclick="speakWord('whale')">whale</span>!</span>
+        <span class="story-cn">突然，一只调皮的海豚从窗户跳了进来，后面跟着一头巨大的鲸鱼！</span>
+      </div>
+      <div class="story-line">
+        <span class="story-en">"Don't worry, the <span class="vocab-word" data-word="shark" onclick="speakWord('shark')">shark</span> is our friend today!" says Tina the <span class="vocab-word" data-word="octopus" onclick="speakWord('octopus')">octopus</span>, handing out <span class="vocab-word" data-word="crab" onclick="speakWord('crab')">crab</span> cookies.</span>
+        <span class="story-cn">"别担心，鲨鱼今天是我们朋友！"八爪鱼 Tina 说着，分发了螃蟹小饼干。</span>
+      </div>
+    </div>
+
+    <div class="vocab-section">
+      <h3>🐙 重点词对照表</h3>
+      <div class="vocab-grid" id="vocabGrid"></div>
+    </div>
+
+    <button class="start-btn" onclick="startGame()">🌊 探索海底世界！</button>
+  </div>
+
+  <!-- ===== GAME AREA ===== -->
+  <div class="game-area" id="gameArea">
+    <div class="topbar">
+      <button class="back-btn" id="topBackBtn" onclick="prevLevel()" title="上一关">◀</button>
+      <div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="level-label" id="levelLabel">1/8</span>
+      <button class="next-btn" id="topNextBtn" onclick="goNext()" title="下一关">▶</button>
+      <span class="score-badge" id="scoreBadge">⭐ 0</span>
+    </div>
+
+    <!-- L1: Flashlight -->
+    <div class="level-screen" id="level1">
+      <div class="level-header">
+        <div class="level-title">🔦 第1关：深海探照灯</div>
+        <div class="level-question">用鼠标/手指移动探照灯，找到 "<b>dolphin</b>" 对应的 Emoji！</div>
+      </div>
+      <div class="game-frame">
+        <div class="flashlight-scene" id="flashlightScene">
+          <div class="target-word">Find: dolphin 🐬</div>
+          <div class="flashlight-mask" id="flashlightMask"></div>
+          <div class="emoji-grid" id="flashlightEmojis"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- L2: Balloon -->
+    <div class="level-screen" id="level2">
+      <div class="level-header">
+        <div class="level-title">🎈 第2关：气球挑战</div>
+        <div class="level-question">中文：<b>鲨鱼</b> — 找到对应的英文气球！</div>
+      </div>
+      <div class="game-frame">
+        <div class="balloon-area" id="balloonArea"></div>
+      </div>
+    </div>
+
+    <!-- L3: Memory -->
+    <div class="level-screen" id="level3">
+      <div class="level-header">
+        <div class="level-title">🃏 第3关：记忆翻牌</div>
+        <div class="level-question">翻牌，把英文单词和 Emoji 配对！</div>
+      </div>
+      <div class="game-frame">
+        <div class="memory-grid" id="memoryGrid"></div>
+      </div>
+    </div>
+
+    <!-- L4: Spelling -->
+    <div class="level-screen" id="level4">
+      <div class="level-header">
+        <div class="level-title">✏️ 第4关：补全单词</div>
+      </div>
+      <div class="game-frame">
+        <div class="spelling-word" id="spellingWord"></div>
+        <div class="letter-choices" id="letterChoices"></div>
+      </div>
+    </div>
+
+    <!-- L5: Constellation -->
+    <div class="level-screen" id="level5">
+      <div class="level-header">
+        <div class="level-title">⭐ 第5关：星座连线</div>
+        <div class="level-question">按顺序点击星星，拼出 "<b>turtle</b>"！</div>
+      </div>
+      <div class="game-frame">
+        <div class="constellation-scene" id="constellationScene">
+          <canvas id="constellationCanvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- L6: Catch -->
+    <div class="level-screen" id="level6">
+      <div class="level-header">
+        <div class="level-title">❄️ 第6关：海底飘雪</div>
+        <div class="level-question">接住中文 "<b>章鱼</b>" 对应的英文单词！</div>
+      </div>
+      <div class="game-frame">
+        <div class="catch-area" id="catchArea"></div>
+      </div>
+    </div>
+
+    <!-- L7: Scramble -->
+    <div class="level-screen" id="level7">
+      <div class="level-header">
+        <div class="level-title">🧩 第7关：字母拼图</div>
+      </div>
+      <div class="game-frame">
+        <button class="speak-btn" onclick="speakWord('whale')">🔊 听发音</button>
+        <div class="answer-slots" id="answerSlots"></div>
+        <div class="scramble-letters" id="scrambleLetters"></div>
+      </div>
+    </div>
+
+    <!-- L8: Drag & Drop -->
+    <div class="level-screen" id="level8">
+      <div class="level-header">
+        <div class="level-title">🎯 第8关：送它回家</div>
+        <div class="level-question">把单词拖到正确的含义位置！</div>
+      </div>
+      <div class="game-frame">
+        <div class="drag-source" id="dragSource" draggable="true">crab</div>
+        <div class="drop-zones" id="dropZones"></div>
+      </div>
+    </div>
+
+    <div class="home-btn-wrap">
+      <button class="home-btn" onclick="goHome()">🏠 返回首页</button>
+    </div>
+  </div>
+
+  <!-- ===== RESULTS PAGE ===== -->
+  <div class="results-page" id="resultsPage">
+    <canvas class="confetti-canvas" id="confettiCanvas"></canvas>
+    <div class="results-content">
+      <h1 class="results-congrats">Congratulations!</h1>
+      <div class="results-emoji" id="resultsEmoji">🎉</div>
+      <div class="results-score" id="resultsScore">0</div>
+      <div class="results-stars" id="resultsStars"></div>
+      <div class="results-msg" id="resultsMsg"></div>
+      <button class="start-btn" onclick="restartGame()">🔄 再来一次</button>
+      <div class="home-btn-wrap" style="position:relative;">
+        <button class="home-btn" onclick="goHome()">🏠 返回首页</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== GLOBAL STATE ====================
+const totalLevels = 8;
+let scores = new Array(totalLevels).fill(0);
+let completed = new Array(totalLevels).fill(false);
+let currentLevel = 1;
+let totalScore = 0;
+
+// ==================== VOCABULARY ====================
+const vocabList = [
+  {en:'fish',cn:'鱼',emoji:'🐟'},
+  {en:'shark',cn:'鲨鱼',emoji:'🦈'},
+  {en:'whale',cn:'鲸鱼',emoji:'🐋'},
+  {en:'dolphin',cn:'海豚',emoji:'🐬'},
+  {en:'crab',cn:'螃蟹',emoji:'🦀'},
+  {en:'turtle',cn:'海龟',emoji:'🐢'},
+  {en:'octopus',cn:'章鱼',emoji:'🐙'},
+  {en:'starfish',cn:'海星',emoji:'⭐'},
+];
+
+// ==================== AUDIO ====================
+function speakWord(word){
+  const audio=new Audio(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(word)}&type=2`);
+  audio.play().catch(()=>{});
+}
+
+let audioCtx=null;
+function playCorrectSound(){
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    const t=audioCtx.currentTime;
+    [[880,0],[1174.66,0.1],[1318.51,0.2]].forEach(([freq,delay])=>{
+      const osc=audioCtx.createOscillator();
+      const gain=audioCtx.createGain();
+      osc.connect(gain);gain.connect(audioCtx.destination);
+      osc.type='sine';osc.frequency.value=freq;
+      gain.gain.setValueAtTime(0.25,t+delay);
+      gain.gain.exponentialRampToValueAtTime(0.001,t+delay+0.25);
+      osc.start(t+delay);osc.stop(t+delay+0.25);
+    });
+  }catch(e){}
+}
+
+function playCheerSound(){
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    const t=audioCtx.currentTime;
+    const fanfare=[523.25,659.25,783.99,1046.5,1318.51,1567.98];
+    fanfare.forEach((freq,i)=>{
+      const osc=audioCtx.createOscillator();
+      const gain=audioCtx.createGain();
+      osc.connect(gain);gain.connect(audioCtx.destination);
+      osc.type=i<3?'triangle':'sine';osc.frequency.value=freq;
+      const start=t+i*0.09;
+      gain.gain.setValueAtTime(0,start);
+      gain.gain.linearRampToValueAtTime(0.22,start+0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001,start+0.35);
+      osc.start(start);osc.stop(start+0.35);
+    });
+    for(let i=0;i<6;i++){
+      const osc=audioCtx.createOscillator();
+      const gain=audioCtx.createGain();
+      osc.connect(gain);gain.connect(audioCtx.destination);
+      osc.type='square';osc.frequency.value=800+Math.random()*400;
+      const start=t+0.5+i*0.06;
+      gain.gain.setValueAtTime(0.06,start);
+      gain.gain.exponentialRampToValueAtTime(0.001,start+0.08);
+      osc.start(start);osc.stop(start+0.08);
+    }
+  }catch(e){}
+}
+
+// ==================== CONFETTI ====================
+let confettiAnim=null,confettiPieces=[];
+function startConfetti(){
+  stopConfetti();
+  const canvas=document.getElementById('confettiCanvas');
+  if(!canvas) return;
+  const ctx=canvas.getContext('2d');
+  canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+  const colors=['#FF6B6B','#FFD93D','#62C9A5','#2E86AB','#FFAA5C','#5BA4C9','#FFE4B5','#A8E6F0'];
+  confettiPieces=[];
+  for(let i=0;i<150;i++){
+    confettiPieces.push({
+      x:Math.random()*canvas.width,y:Math.random()*canvas.height-canvas.height,
+      w:Math.random()*10+5,h:Math.random()*6+3,
+      color:colors[Math.floor(Math.random()*colors.length)],
+      rot:Math.random()*360,speed:Math.random()*2.5+1.5,
+      drift:Math.random()*1.6-0.8,spin:Math.random()*8-4,
+      shape:Math.random()>0.5?'rect':'circle'
+    });
+  }
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    confettiPieces.forEach(p=>{
+      p.y+=p.speed;p.x+=p.drift;p.rot+=p.spin;
+      if(p.y>canvas.height+20){p.y=-20;p.x=Math.random()*canvas.width;}
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot*Math.PI/180);
+      ctx.fillStyle=p.color;
+      if(p.shape==='circle'){ctx.beginPath();ctx.arc(0,0,p.w/2,0,Math.PI*2);ctx.fill();}
+      else{ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);}
+      ctx.restore();
+    });
+    confettiAnim=requestAnimationFrame(draw);
+  }
+  draw();
+}
+function stopConfetti(){
+  if(confettiAnim){cancelAnimationFrame(confettiAnim);confettiAnim=null;}
+  confettiPieces=[];
+  const canvas=document.getElementById('confettiCanvas');
+  if(canvas){const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);}
+}
+
+// ==================== TOAST ====================
+function showToast(msg,type,duration=1200){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast '+type+' show';
+  clearTimeout(t._tid);
+  t._tid=setTimeout(()=>{t.className='toast '+type;},duration);
+}
+
+// ==================== HOME ====================
+function buildVocabGrid(){
+  const grid=document.getElementById('vocabGrid');
+  grid.innerHTML=vocabList.map(v=>
+    `<div class="vocab-item" onclick="speakWord('${v.en}')">
+      <span class="en">${v.emoji} ${v.en}</span>
+      <span class="cn">${v.cn}</span>
+    </div>`
+  ).join('');
+}
+buildVocabGrid();
+
+// ==================== NAVIGATION ====================
+function startGame(){
+  stopConfetti();
+  document.body.classList.remove('results-mode');
+  document.getElementById('homePage').style.display='none';
+  document.getElementById('resultsPage').style.display='none';
+  document.getElementById('gameArea').style.display='block';
+  if(catchInterval) clearInterval(catchInterval);
+  scores=new Array(totalLevels).fill(0);
+  completed=new Array(totalLevels).fill(false);
+  totalScore=0;currentLevel=1;
+  showLevel(1);updateTopBar();
+}
+
+function showLevel(n){
+  if(catchInterval){clearInterval(catchInterval);catchInterval=null;}
+  currentLevel=n;
+  for(let i=1;i<=totalLevels;i++) document.getElementById('level'+i).classList.remove('active');
+  document.getElementById('level'+n).classList.add('active');
+  updateTopBar();initLevel(n);
+}
+
+function updateTopBar(){
+  const completedCount=completed.filter(Boolean).length;
+  document.getElementById('progressFill').style.width=(completedCount/totalLevels*100)+'%';
+  document.getElementById('levelLabel').textContent=currentLevel+'/'+totalLevels;
+  document.getElementById('scoreBadge').textContent='⭐ '+totalScore;
+  document.getElementById('topBackBtn').disabled=(currentLevel<=1);
+  document.getElementById('topNextBtn').disabled=(currentLevel>=totalLevels);
+}
+
+function goNext(){if(currentLevel<totalLevels) showLevel(currentLevel+1); else showResults();}
+function prevLevel(){if(currentLevel>1) showLevel(currentLevel-1);}
+
+function levelComplete(){
+  if(!completed[currentLevel-1]){
+    playCorrectSound();
+    completed[currentLevel-1]=true;
+    scores[currentLevel-1]=10;totalScore+=10;
+    updateTopBar();
+    showToast('Awesome! 🚀 +10分','correct',800);
+    setTimeout(()=>{
+      if(currentLevel<totalLevels) showLevel(currentLevel+1);
+      else showResults();
+    },800);
+  }
+}
+
+function showResults(){
+  document.getElementById('gameArea').style.display='none';
+  document.getElementById('homePage').style.display='none';
+  document.getElementById('resultsPage').style.display='flex';
+  document.body.classList.add('results-mode');
+  document.getElementById('resultsScore').textContent='🏆 '+totalScore+' / '+(totalLevels*10);
+  const starCount=totalScore>=70?3:totalScore>=40?2:totalScore>=10?1:0;
+  document.getElementById('resultsStars').textContent='⭐'.repeat(starCount)+'☆'.repeat(3-starCount);
+  const msgs=['继续加油，你一定可以的！💪','做得不错，还有进步空间！🌟','太棒了！你是英语小天才！🎉','满分通关！海洋学霸！🐠👑'];
+  const idx=totalScore>=80?3:totalScore>=50?2:totalScore>=20?1:0;
+  document.getElementById('resultsMsg').textContent=msgs[idx];
+  document.getElementById('resultsEmoji').textContent=totalScore>=70?'🏆':totalScore>=40?'🐬':'🐟';
+  playCheerSound();startConfetti();
+}
+
+function restartGame(){startGame();}
+function goHome(){
+  stopConfetti();document.body.classList.remove('results-mode');
+  if(catchInterval){clearInterval(catchInterval);catchInterval=null;}
+  document.getElementById('gameArea').style.display='none';
+  document.getElementById('resultsPage').style.display='none';
+  document.getElementById('homePage').style.display='block';
+}
+
+// ==================== LEVEL DISPATCH ====================
+function initLevel(n){
+  const inits={1:initFlashlight,2:initBalloon,3:initMemory,4:initSpelling,5:initConstellation,6:initCatch,7:initScramble,8:initDragDrop};
+  if(inits[n]) inits[n]();
+}
+
+// ==================== L1: FLASHLIGHT ====================
+function initFlashlight(){
+  const scene=document.getElementById('flashlightScene');
+  const mask=document.getElementById('flashlightMask');
+  const grid=document.getElementById('flashlightEmojis');
+  const emojis=vocabList.map(v=>v.emoji);
+  const shuffled=emojis.sort(()=>Math.random()-0.5);
+  grid.innerHTML=shuffled.map(e=>
+    `<div class="emoji-item" data-emoji="${e}" onclick="flashlightClick(this)">${e}</div>`
+  ).join('');
+  scene.onmousemove=scene.ontouchmove=function(e){
+    e.preventDefault();
+    const rect=scene.getBoundingClientRect();
+    let x,y;
+    if(e.touches){x=e.touches[0].clientX-rect.left;y=e.touches[0].clientY-rect.top;}
+    else{x=e.clientX-rect.left;y=e.clientY-rect.top;}
+    mask.style.background=`radial-gradient(circle 90px at ${x}px ${y}px, transparent 20%, rgba(10,26,46,0.97) 100%)`;
+  };
+}
+function flashlightClick(el){
+  if(completed[0]) return;
+  if(el.dataset.emoji==='🐬'){el.classList.add('found');levelComplete();}
+  else{showToast('再找找看 🔍','wrong',800);}
+}
+
+// ==================== L2: BALLOON (shark) ====================
+function initBalloon(){
+  const area=document.getElementById('balloonArea');
+  const balloons=[
+    {word:'shark',color:'#FF6B6B',left:10,top:30},
+    {word:'fish',color:'#5BA4C9',left:48,top:60},
+    {word:'crab',color:'#FFAA5C',left:75,top:20},
+    {word:'dolphin',color:'#62C9A5',left:25,top:100},
+    {word:'whale',color:'#2E86AB',left:55,top:180},
+    {word:'turtle',color:'#4CAF84',left:8,top:210},
+  ];
+  area.innerHTML=balloons.map(b=>
+    `<div class="balloon" style="left:${b.left}%;top:${b.top}px;background:${b.color};animation-delay:${(b.top/100)%3}s;"
+          data-word="${b.word}" onclick="balloonClick(this)">${b.word}</div>`
+  ).join('');
+}
+function balloonClick(el){
+  if(el.classList.contains('pop')) return;
+  if(el.dataset.word==='shark'){el.classList.add('pop');if(!completed[1]) levelComplete();else{playCorrectSound();showToast('答对了！🎈','correct',800);}}
+  else{showToast('再想想哦 🤔','wrong',800);el.style.opacity='0.5';setTimeout(()=>{el.style.opacity='1';},800);}
+}
+
+// ==================== L3: MEMORY MATCH ====================
+let memoryFlipped=[],memoryMatched=0,memoryLocked=false;
+function initMemory(){
+  memoryFlipped=[];memoryMatched=0;memoryLocked=false;
+  const grid=document.getElementById('memoryGrid');
+  const pairs=[
+    {word:'fish',emoji:'🐟'},{word:'whale',emoji:'🐋'},{word:'crab',emoji:'🦀'},
+  ];
+  let cards=[];
+  pairs.forEach(p=>{cards.push({type:'word',value:p.word,pair:p.word,display:p.word});cards.push({type:'emoji',value:p.emoji,pair:p.word,display:p.emoji});});
+  cards.sort(()=>Math.random()-0.5);
+  grid.innerHTML=cards.map((c,i)=>
+    `<div class="memory-card" data-idx="${i}" data-pair="${c.pair}" data-val="${c.value}" onclick="memoryFlip(this)">
+      <div class="memory-inner">
+        <div class="memory-front">❓</div>
+        <div class="memory-back" style="font-size:${c.type==='emoji'?'3rem':'1.05rem'};word-break:break-all;padding:8px;">${c.display}</div>
+      </div>
+    </div>`
+  ).join('');
+}
+function memoryFlip(card){
+  if(memoryLocked||card.classList.contains('flipped')||card.classList.contains('matched')) return;
+  card.classList.add('flipped');memoryFlipped.push(card);
+  if(memoryFlipped.length===2){
+    memoryLocked=true;
+    const[a,b]=memoryFlipped;
+    if(a.dataset.pair===b.dataset.pair){
+      a.classList.add('matched');b.classList.add('matched');memoryMatched++;
+      memoryFlipped=[];memoryLocked=false;
+      if(memoryMatched===3){if(!completed[2]) levelComplete();else{playCorrectSound();showToast('全部匹配！🃏','correct',800);}}
+    }else{
+      setTimeout(()=>{a.classList.remove('flipped');b.classList.remove('flipped');memoryFlipped=[];memoryLocked=false;},800);
+    }
+  }
+}
+
+// ==================== L4: SPELLING (turtle) ====================
+let spellingFilled=0,spellingTargets=[];
+function initSpelling(){
+  if(completed[3]) return;
+  spellingFilled=0;
+  const word='turtle';
+  spellingTargets=[{pos:1,letter:'u'},{pos:4,letter:'l'},{pos:5,letter:'e'}];
+  const wordEl=document.getElementById('spellingWord');
+  let html='';
+  for(let i=0;i<word.length;i++){
+    const tgt=spellingTargets.find(t=>t.pos===i);
+    if(tgt) html+=`<span class="blank" id="blank${i}">_</span>`;
+    else html+=`<span style="color:#1B4965">${word[i]}</span>`;
+  }
+  wordEl.innerHTML=html;
+  const choices=['u','l','e','a','o','r'];
+  document.getElementById('letterChoices').innerHTML=choices.map(l=>
+    `<button class="letter-btn" data-letter="${l}" onclick="spellingPick(this,'${l}')">${l.toUpperCase()}</button>`
+  ).join('');
+}
+function spellingPick(btn,letter){
+  if(completed[3]) return;
+  const nextBlank=spellingTargets.find(t=>!t.filled);
+  if(!nextBlank) return;
+  if(nextBlank.letter===letter){
+    nextBlank.filled=true;btn.classList.add('used');
+    document.getElementById('blank'+nextBlank.pos).textContent=letter;
+    spellingFilled++;
+    if(spellingFilled===spellingTargets.length) levelComplete();
+  }else{
+    btn.classList.add('wrong');setTimeout(()=>btn.classList.remove('wrong'),500);
+    showToast('从左到右填写哦！','wrong',600);
+  }
+}
+
+// ==================== L5: CONSTELLATION (turtle) ====================
+let constCurrent=0,constPoints=[];
+function initConstellation(){
+  constCurrent=0;
+  const word='turtle';
+  const scene=document.getElementById('constellationScene');
+  const canvas=document.getElementById('constellationCanvas');
+  const ctx=canvas.getContext('2d');
+  canvas.width=scene.clientWidth;canvas.height=scene.clientHeight;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  constPoints=[];scene.querySelectorAll('.star-dot').forEach(s=>s.remove());
+  const padding=40,n=word.length,w=canvas.width-padding*2,h=canvas.height-padding*2;
+  for(let i=0;i<n;i++){
+    const x=padding+(w/(n-1))*i+(Math.random()-0.5)*30;
+    const y=padding+h/2+(Math.random()-0.5)*(h*0.6);
+    const dot=document.createElement('div');
+    dot.className='star-dot';dot.textContent=word[i];
+    dot.style.left=(x-22)+'px';dot.style.top=(y-22)+'px';
+    dot.dataset.idx=i;dot.dataset.letter=word[i];
+    dot.onclick=()=>constClick(dot,i);
+    scene.appendChild(dot);constPoints.push({x,y,letter:word[i]});
+  }
+}
+function constClick(dot,idx){
+  if(completed[4]) return;
+  if(idx===constCurrent){
+    dot.classList.add('connected');
+    if(constCurrent>0){
+      const canvas=document.getElementById('constellationCanvas');
+      const ctx=canvas.getContext('2d');
+      const prev=constPoints[constCurrent-1],curr=constPoints[constCurrent];
+      ctx.strokeStyle='#FFD93D';ctx.lineWidth=3;ctx.shadowColor='#FFD93D';ctx.shadowBlur=10;
+      ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(curr.x,curr.y);ctx.stroke();
+    }
+    constCurrent++;
+    if(constCurrent===constPoints.length) levelComplete();
+  }else{
+    dot.classList.add('wrong-connect');setTimeout(()=>dot.classList.remove('wrong-connect'),500);
+  }
+}
+
+// ==================== L6: CATCH (octopus) ====================
+let catchInterval=null;
+function initCatch(){
+  if(completed[5]) return;
+  const area=document.getElementById('catchArea');
+  area.innerHTML=`
+    <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#fff;font-size:1.4rem;font-weight:800;text-align:center;text-shadow:0 0 15px rgba(255,255,255,0.5);z-index:3;">
+      🎯 接住 "<span style="color:#FFD93D;">章鱼</span>" 的英文单词
+    </div>
+  `;
+  if(catchInterval) clearInterval(catchInterval);
+  const words=['octopus','fish','whale','shark','dolphin','crab'];
+  catchInterval=setInterval(()=>{
+    if(completed[5]){clearInterval(catchInterval);return;}
+    const word=words[Math.floor(Math.random()*words.length)];
+    const flake=document.createElement('div');
+    flake.className='snowflake';flake.textContent='❄️ '+word;
+    flake.style.left=(Math.random()*75+5)+'%';
+    flake.style.animationDuration=(Math.random()*3+4)+'s';
+    flake.dataset.word=word;
+    flake.onclick=()=>{snowflakeClick(flake);};
+    area.appendChild(flake);
+    setTimeout(()=>{if(flake.parentNode) flake.remove();},7000);
+  },1500);
+}
+function snowflakeClick(flake){
+  if(completed[5]) return;
+  if(flake.dataset.word==='octopus'){flake.classList.add('caught');levelComplete();}
+  else{flake.style.opacity='0.3';showToast('不是这个哦 ❄️','wrong',700);}
+}
+
+// ==================== L7: SCRAMBLE (whale) ====================
+let scrambleAnswer=[],scrambleWord='whale';
+function initScramble(){
+  if(completed[6]) return;
+  scrambleAnswer=[];
+  const word=scrambleWord;
+  const letters=word.split('');
+  for(let i=letters.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[letters[i],letters[j]]=[letters[j],letters[i]];}
+  document.getElementById('answerSlots').innerHTML=word.split('').map(()=>'<div class="answer-slot" style="border-color:#c0d4e4;">_</div>').join('');
+  document.getElementById('scrambleLetters').innerHTML=letters.map((l,i)=>
+    `<div class="scramble-letter" data-letter="${l}" data-idx="${i}" onclick="scramblePick(this)">${l.toUpperCase()}</div>`
+  ).join('');
+}
+function scramblePick(el){
+  if(completed[6]) return;
+  const letter=el.dataset.letter;
+  const expected=scrambleWord[scrambleAnswer.length];
+  if(letter===expected){
+    scrambleAnswer.push(letter);el.classList.add('used');
+    updateScrambleSlots();
+    if(scrambleAnswer.length===scrambleWord.length) levelComplete();
+  }else{
+    el.classList.add('wrong-scramble');setTimeout(()=>el.classList.remove('wrong-scramble'),500);
+    showToast('顺序不对哦 🔄','wrong',600);
+  }
+}
+function updateScrambleSlots(){
+  const slotsEl=document.getElementById('answerSlots');
+  slotsEl.innerHTML=scrambleAnswer.map(l=>`<div class="answer-slot">${l.toUpperCase()}</div>`).join('');
+  for(let i=scrambleAnswer.length;i<scrambleWord.length;i++) slotsEl.innerHTML+='<div class="answer-slot" style="border-color:#c0d4e4;">_</div>';
+}
+
+// ==================== L8: DRAG & DROP (crab) ====================
+function initDragDrop(){
+  if(completed[7]) return;
+  const zones=document.getElementById('dropZones');
+  zones.innerHTML=`
+    <div class="drop-zone" data-answer="crab" data-label="螃蟹">🦀<span class="zone-label">螃蟹</span></div>
+    <div class="drop-zone" data-answer="lobster" data-label="龙虾">🦞<span class="zone-label">龙虾</span></div>
+    <div class="drop-zone" data-answer="shrimp" data-label="虾">🦐<span class="zone-label">虾</span></div>
+  `;
+  const dragEl=document.getElementById('dragSource');
+  dragEl.textContent='crab';dragEl.style.opacity='1';dragEl.style.cursor='grab';
+
+  dragEl.ondragstart=function(e){e.dataTransfer.setData('text/plain','crab');};
+
+  zones.querySelectorAll('.drop-zone').forEach(zone=>{
+    zone.ondragover=function(e){e.preventDefault();zone.classList.add('hover');};
+    zone.ondragleave=function(){zone.classList.remove('hover');};
+    zone.ondrop=function(e){e.preventDefault();zone.classList.remove('hover');dropCheck(zone,'crab');};
+  });
+
+  // Touch
+  let touchDragging=false,touchClone=null;
+  dragEl.ontouchstart=function(e){
+    if(completed[7]) return;
+    touchDragging=true;touchClone=dragEl.cloneNode(true);
+    touchClone.style.position='fixed';touchClone.style.zIndex='9999';touchClone.style.pointerEvents='none';touchClone.style.transform='scale(1.1)';
+    document.body.appendChild(touchClone);
+    const t=e.touches[0];
+    touchClone.style.left=(t.clientX-50)+'px';touchClone.style.top=(t.clientY-20)+'px';
+  };
+  dragEl.ontouchmove=function(e){
+    if(!touchDragging||!touchClone) return;
+    e.preventDefault();
+    const t=e.touches[0];
+    touchClone.style.left=(t.clientX-50)+'px';touchClone.style.top=(t.clientY-20)+'px';
+  };
+  dragEl.ontouchend=function(e){
+    if(!touchDragging) return;
+    touchDragging=false;
+    if(touchClone){
+      const cr=touchClone.getBoundingClientRect();
+      const cx=cr.left+cr.width/2,cy=cr.top+cr.height/2;
+      document.body.removeChild(touchClone);touchClone=null;
+      zones.querySelectorAll('.drop-zone').forEach(zone=>{
+        const zr=zone.getBoundingClientRect();
+        if(cx>=zr.left&&cx<=zr.right&&cy>=zr.top&&cy<=zr.bottom) dropCheck(zone,'crab');
+      });
+    }
+  };
+}
+function dropCheck(zone,word){
+  if(completed[7]) return;
+  if(zone.dataset.answer===word){
+    zone.classList.add('correct-drop');levelComplete();
+    document.getElementById('dragSource').style.opacity='0.3';
+    document.getElementById('dragSource').style.cursor='default';
+  }else{zone.classList.add('wrong-drop');setTimeout(()=>zone.classList.remove('wrong-drop'),500);showToast('再试试！','wrong',600);}
+}
+
+// ==================== RESIZE HANDLER ====================
+window.addEventListener('resize',()=>{
+  if(currentLevel===5&&document.getElementById('level5').classList.contains('active')) initConstellation();
+});
+</script>
+
+</body>
+</html>
